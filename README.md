@@ -120,6 +120,18 @@ The source PDFs (about 50 MB) are **not stored in this repo**. Either:
 
 ---
 
+## Student workbook
+
+`docs/index.html` is a guided, personalised workbook for students, served with GitHub Pages
+(Settings → Pages → branch `main`, folder `/docs`). Students sign up with their name and
+email, answer five baseline questions, then work through the four learning outcomes as
+17 checked tasks. At the end they answer the same five questions again, so each student's
+learning gain is measured.
+
+Two submissions per student go to AfiaData through Formspree: one at sign-up and one on
+finishing. Set the form ID in the `PV_CONFIG` block at the top of the page. Progress is
+saved in the student's own browser between visits.
+
 ## Notebooks
 
 | # | Notebook | What you'll learn |
