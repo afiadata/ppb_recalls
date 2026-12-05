@@ -1,15 +1,35 @@
 [project]
-name = "steward"
+name = "ppb-recalls"
 version = "0.1.0"
-description = "Add your description here"
+description = "PV Afiadata Part A: scraping and exploring medicine recalls and rapid alerts from the Pharmacy and Poisons Board (PPB) of Kenya."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
+license = "MIT"
 dependencies = [
-    "beautifulsoup4>=4.13.4",
-    "httpx>=0.28.1",
-    "ipykernel>=6.30.0",
-    "mcp[cli]>=1.6.0",
-    "pandas>=2.3.1",
-    "pdfminer-six>=20250506",
-    "requests>=2.32.4",
+    # scraping
+    "requests>=2.32",
+    "beautifulsoup4>=4.13",
+    # analysis
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "scipy>=1.13",
+    # notebooks
+    "jupyterlab>=4.2",
+    "ipykernel>=6.29",
 ]
+
+[project.optional-dependencies]
+dashboard = [
+    "streamlit>=1.40",
+    "altair>=5.4",
+    "plotly>=5.24",
+    "openpyxl>=3.1",
+]
+
+dataset = [
+    "pdfplumber>=0.11",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PV Afiadata · Part A workbook</title>
+<meta name="description" content="A guided pharmacovigilance project on real recall data from Kenya's Pharmacy and Poisons Board. By AfiaData, for medics by medics.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<script>
+  /* CONFIGURATION: the only lines to edit when setting up. */
+  window.PV_CONFIG = {
+    // Formspree form ID: the part after /f/ in your form's endpoint, e.g. "xyzabcde".
+    // Leave empty to run the page without sending anything (answers stay in the browser).
+    formspreeId: "xwlbkeqe",
+    substack: "https://afiadata.substack.com",
+    contactEmail: "info@afiadata.org",
+    repo: "https://github.com/afiadata/ppb_recalls",
+    dataset: "https://huggingface.co/datasets/AfiadataKe/ppb-kenya-recalls-dataset"
+  };
+</script>
+<style>
+/* Layout: a workbook. Left rail tracks progress through the five parts on wide screens;
+   one reading column holds intake, setup, four outcomes and the finish. Brand tokens
+   are AfiaData's own (afiadata.org), light and dark. */
+:root {
+  --bg: hsl(0 0% 100%);
+  --card: hsl(0 0% 100%);
+  --fg: hsl(195 25% 15%);
+  --muted: hsl(195 15% 45%);
+  --border: hsl(190 25% 90%);
+  --soft: hsl(190 35% 95%);
+  --primary: hsl(192 90% 32%);
+  --primary-hover: hsl(192 90% 27%);
+  --primary-fg: hsl(0 0% 100%);
+  --accent: hsl(190 85% 42%);
+  --yellow: hsl(45 95% 58%);
+  --yellow-fg: hsl(195 30% 15%);
+  --ok: hsl(152 60% 30%);
+  --ok-soft: hsl(152 45% 94%);
+  --bad: hsl(0 70% 42%);
+  --bad-soft: hsl(0 80% 96%);
+  --logo-chip: transparent;
+  --radius: .5rem;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: hsl(195 30% 7%); --card: hsl(195 28% 10%); --fg: hsl(190 25% 96%); --muted: hsl(190 15% 68%);
+    --border: hsl(195 20% 20%); --soft: hsl(195 25% 16%); --primary: hsl(190 85% 48%);
+    --primary-hover: hsl(190 85% 54%); --primary-fg: hsl(195 35% 8%); --accent: hsl(190 75% 42%);
+    --yellow: hsl(45 95% 58%); --yellow-fg: hsl(195 30% 15%);
+    --ok: hsl(152 55% 55%); --ok-soft: hsl(152 35% 14%); --bad: hsl(0 80% 68%); --bad-soft: hsl(0 40% 16%);
+    --logo-chip: hsl(0 0% 100%); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: hsl(195 30% 7%); --card: hsl(195 28% 10%); --fg: hsl(190 25% 96%); --muted: hsl(190 15% 68%);
+  --border: hsl(195 20% 20%); --soft: hsl(195 25% 16%); --primary: hsl(190 85% 48%);
+  --primary-hover: hsl(190 85% 54%); --primary-fg: hsl(195 35% 8%); --accent: hsl(190 75% 42%);
+  --yellow: hsl(45 95% 58%); --yellow-fg: hsl(195 30% 15%);
+  --ok: hsl(152 55% 55%); --ok-soft: hsl(152 35% 14%); --bad: hsl(0 80% 68%); --bad-soft: hsl(0 40% 16%);
+  --logo-chip: hsl(0 0% 100%); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16.5px/1.6 var(--font);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+h1, h2, h3, h4 { line-height: 1.2; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 4.6vw, 2.9rem); font-weight: 800; }
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); font-weight: 750; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--primary); text-underline-offset: 3px; }
+code, pre, .mono { font-family: var(--mono); font-size: 0.88em; }
+code { background: var(--soft); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; overflow-x: auto; margin: 0; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+em.brand { font-style: italic; color: var(--primary); font-weight: 700; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* header */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--bg); }
+.top-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--muted); font-size: 0.85rem; }
+.logo img { height: 38px; width: auto; background: var(--logo-chip); border-radius: 6px; padding: 2px 4px; }
+.progress-wrap { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted); }
+.progress-bar { width: 140px; height: 8px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.progress-bar span { display: block; height: 100%; background: var(--primary); width: 0; transition: width .4s; }
+
+/* layout */
+.shell { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.rail { position: sticky; top: 84px; align-self: start; padding-block: 32px; }
+.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rail a { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; padding: 7px 8px; border-radius: var(--radius); text-decoration: none; color: var(--muted); font-size: 0.92rem; }
+.rail a:hover { background: var(--soft); color: var(--fg); }
+.rail .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; }
+.rail .done .dot { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.rail .done { color: var(--fg); }
+main { min-width: 0; padding-block: 32px 80px; display: grid; gap: 64px; }
+
+/* hero */
+.hero { display: grid; gap: 18px; }
+.eyebrow { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.15rem; color: var(--muted); }
+.note { background: var(--soft); border-radius: var(--radius); padding: 12px 16px; font-size: 0.95rem; }
+.note strong { color: var(--fg); }
+.greeting { border-left: 4px solid var(--yellow); background: var(--soft); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; display: grid; gap: 4px; }
+
+/* tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { background: var(--soft); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* outcomes list */
+.outcomes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: o; }
+.outcomes > li { counter-increment: o; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.outcomes > li::before { content: counter(o); width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--primary-fg); display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; }
+.outcomes ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.93rem; }
+
+/* sections */
+section.part { display: grid; gap: 22px; scroll-margin-top: 90px; min-width: 0; }
+section.part > *, .hero > *, main > *, #workbook > * { min-width: 0; }
+.part-head { display: grid; gap: 10px; }
+.why { font-size: 0.97rem; color: var(--fg); background: var(--soft); border-radius: var(--radius); padding: 10px 14px; }
+.why b { color: var(--primary); }
+.meta { display: flex; gap: 8px 16px; flex-wrap: wrap; color: var(--muted); font-size: 0.88rem; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--soft); color: var(--muted); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+
+/* task card */
+.task { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 20px 22px; display: grid; gap: 12px; }
+.task > *, .task .body > *, .tryit > *, details > div > *, form.card > * { min-width: 0; }
+.task-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.task-num { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); font-weight: 700; }
+.task .body { display: grid; gap: 10px; color: var(--fg); }
+.task .body p { color: var(--fg); }
+.tryit { border-top: 1px dashed var(--border); padding-top: 12px; display: grid; gap: 10px; }
+.tryit-label { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary); }
+.answer-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input[type=text], input[type=email], input[type=number], select, textarea {
+  font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px; min-width: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.answer-row input { flex: 1 1 220px; }
+textarea { width: 100%; min-height: 84px; resize: vertical; }
+button { font: inherit; font-weight: 700; border-radius: var(--radius); border: 1px solid transparent; padding: 9px 18px; cursor: pointer; }
+.btn-primary { background: var(--primary); color: var(--primary-fg); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--fg); }
+.btn-ghost:hover { border-color: var(--accent); }
+.feedback { font-size: 0.95rem; padding: 8px 12px; border-radius: var(--radius); }
+.feedback.ok { background: var(--ok-soft); color: var(--ok); }
+.feedback.bad { background: var(--bad-soft); color: var(--bad); }
+.feedback.info { background: var(--soft); color: var(--fg); }
+details { border-radius: var(--radius); }
+details summary { cursor: pointer; color: var(--primary); font-weight: 700; font-size: 0.93rem; }
+details > div { padding-top: 8px; display: grid; gap: 8px; }
+.mc { display: grid; gap: 6px; }
+.mc label { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.mc label:hover { border-color: var(--accent); }
+.mc input { margin-top: 4px; }
+
+/* forms */
+form.card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 24px; display: grid; gap: 18px; }
+.field { display: grid; gap: 6px; }
+.field label, .field legend { font-weight: 700; font-size: 0.95rem; }
+.field small { color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-2 > * { min-width: 0; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.scale { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; font-size: 0.93rem; }
+.scale .opts { display: flex; gap: 4px; }
+.scale .opts label { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 0.88rem; }
+.scale .opts input { position: absolute; opacity: 0; pointer-events: none; }
+.scale .opts input:checked + span { color: var(--primary-fg); }
+.scale .opts label:has(input:checked) { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.scale .opts label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scale-key { font-size: 0.8rem; color: var(--muted); }
+.consent { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; font-size: 0.93rem; background: var(--soft); padding: 12px 14px; border-radius: var(--radius); }
+.consent input { margin-top: 4px; }
+.honeypot { position: absolute; left: -5000px; }
+
+/* results */
+.results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 2px; background: var(--card); }
+.stat b { font-size: 1.8rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat span { color: var(--muted); font-size: 0.88rem; }
+.substack { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: grid; gap: 12px; background: var(--card); }
+.substack iframe { width: 100%; max-width: 480px; height: 150px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
+.send-status { font-size: 0.93rem; }
+
+footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; }
+footer .inner { max-width: 1180px; margin: 0 auto; display: grid; gap: 8px; padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+@media (max-width: 980px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rail { display: none; }
+  .progress-bar { width: 90px; }
+}
+@media (max-width: 620px) {
+  .grid-2, .results-grid { grid-template-columns: 1fr; }
+  .scale { grid-template-columns: 1fr; }
+  .task { padding: 16px; }
+  form.card { padding: 18px; }
+  .logo span { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="logo" href="https://afiadata.org" target="_blank" rel="noopener">
+      <img src="assets/afiadata-logo.png" alt="AfiaData Kenya, for medics by medics" width="180" height="38">
+      <span>PV Afiadata · Part A</span>
+    </a>
+    <div class="progress-wrap" id="progressWrap" hidden>
+      <span id="progressText">0 of 0 done</span>
+      <div class="progress-bar" aria-hidden="true"><span id="progressFill"></span></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="rail" aria-label="Workbook parts">
+    <ol id="railList">
+      <li><a href="#start" data-part="start"><span class="dot">✓</span>Start here</a></li>
+      <li><a href="#setup" data-part="setup"><span class="dot">0</span>Set up</a></li>
+      <li><a href="#lo1" data-part="lo1"><span class="dot">1</span>Where the data comes from</a></li>
+      <li><a href="#lo2" data-part="lo2"><span class="dot">2</span>Cleaning and merging</a></li>
+      <li><a href="#lo3" data-part="lo3"><span class="dot">3</span>Categorising reasons</a></li>
+      <li><a href="#lo4" data-part="lo4"><span class="dot">4</span>Testing a pattern</a></li>
+      <li><a href="#finish" data-part="finish"><span class="dot">★</span>Finish</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <span class="eyebrow">Pharmacovigilance with real Kenyan data</span>
+      <h1>From recall notices to <em class="brand">evidence.</em></h1>
+      <p class="lede">Every recall issued by Kenya's Pharmacy and Poisons Board is a small safety record. In this workbook you collect those records yourself, clean them, sort them, and test whether a pattern in them is real.</p>
+      <div class="greeting" id="greeting" hidden></div>
+      <p class="note"><strong>Nothing here is graded.</strong> Use whatever help you like, AI tools included. The checks tell you straight away whether an answer matches the data, and you can try again as often as you need.</p>
+    </section>
+
+    <!-- OUTCOMES + ROUTE -->
+    <section class="part" aria-labelledby="by-end">
+      <div class="part-head">
+        <h2 id="by-end">What will you be able to do by the end?</h2>
+      </div>
+      <ol class="outcomes">
+        <li><div><strong>Explain where pharmacovigilance regulatory data comes from and how it is structured.</strong>
+          <ul><li>Tell a recall from a rapid alert</li><li>Read one recall record field by field</li><li>Run a scraper and say how a web page becomes rows</li></ul></div></li>
+        <li><div><strong>Clean and merge real-world records.</strong>
+          <ul><li>Align two sources with different columns</li><li>Merge them into one table</li><li>Find inconsistent names and dates that don't belong</li></ul></div></li>
+        <li><div><strong>Turn free-text recall reasons into categories.</strong>
+          <ul><li>Run a rule-based classifier</li><li>Measure where it fails</li><li>Improve the rules and show the improvement</li></ul></div></li>
+        <li><div><strong>Interpret a statistical test, and question one.</strong>
+          <ul><li>Read a contingency table</li><li>Report a chi-square result</li><li>Spot an interpretation that contradicts its own number</li><li>Check whether the test's assumptions hold</li></ul></div></li>
+      </ol>
+
+      <h3>What route will we take?</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Part</th><th>Question</th><th>What you will produce</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Can you run the project?</td><td>A working copy on your computer</td><td class="num">20 min</td></tr>
+            <tr><td>1</td><td>Where does the data come from?</td><td>Your own scrape of 2026 recalls</td><td class="num">45 min</td></tr>
+            <tr><td>2</td><td>Can two messy sources become one table?</td><td><code>recalls_combined.csv</code></td><td class="num">60 min</td></tr>
+            <tr><td>3</td><td>What do recall reasons say?</td><td>Your improved category rules</td><td class="num">75 min</td></tr>
+            <tr><td>4</td><td>Is a pattern in the data real?</td><td>A conclusion you can defend</td><td class="num">60 min</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><strong>What should already be familiar?</strong> Opening a terminal and running a command. Some Python and pandas helps a lot, but the hints show the code for every step. You don't need to finish in one sitting: your answers are saved in this browser.</p>
+    </section>
+
+    <!-- INTAKE -->
+    <section class="part" id="start" aria-labelledby="start-h">
+      <div class="part-head">
+        <span class="eyebrow">Start here</span>
+        <h2 id="start-h">Tell us who you are</h2>
+        <p>This shapes the hints and examples you see, and lets AfiaData follow how the course works for students like you. The five quick questions at the end of this form appear again when you finish, so you can see how far you've come.</p>
+      </div>
+
+      <form class="card" id="intakeForm" novalidate>
+        <div class="grid-2">
+          <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
+          <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-bg">Which best describes you?</label>
+            <select id="f-bg" name="background" required>
+              <option value="">Choose one</option>
+              <option value="clinical">Pharmacy or medicine (student or clinician)</option>
+              <option value="data">Data science, statistics or public health</option>
+              <option value="regulatory">Regulatory, quality or industry</option>
+              <option value="other">Something else</option>
+            </select>
+          </div>
+          <div class="field"><label for="f-inst">Institution or employer <small>(optional)</small></label><input id="f-inst" name="institution" type="text" autocomplete="organization"></div>
+        </div>
+        <fieldset class="field">
+          <legend>How comfortable are you with Python?</legend>
+          <div class="mc" id="f-python">
+            <label><input type="radio" name="python" value="none" required><span>I've never used it</span></label>
+            <label><input type="radio" name="python" value="some"><span>I've run notebooks and changed some code</span></label>
+            <label><input type="radio" name="python" value="comfortable"><span>I write pandas code comfortably</span></label>
+          </div>
+        </fieldset>
+        <div class="field"><label for="f-goal">What do you want to get out of this?</label><textarea id="f-goal" name="goal" placeholder="For example: I want to understand how medicine safety data is analysed for my final-year project." required></textarea></div>
+
+        <fieldset class="field">
+          <legend>How confident are you right now? <small class="scale-key">1 = not at all, 5 = very</small></legend>
+          <div class="scale" id="preConfidence"></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Five quick questions</legend>
+          <small>Your best guess is fine. These are not marked, and you'll see the same five questions at the end.</small>
+          <div id="preQuiz" class="quiz"></div>
+        </fieldset>
+
+        <label class="consent"><input type="checkbox" id="f-consent" required>
+          <span>I agree that AfiaData may keep my name, email and answers from this workbook to follow my progress, improve the course and contact me about it. AfiaData will not share them with anyone else. I can ask for my data to be deleted at any time by writing to <span class="mono contact-email">info@afiadata.org</span>.</span></label>
+        <input class="honeypot" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <div class="answer-row">
+          <button class="btn-primary" type="submit" id="intakeBtn">Start the workbook</button>
+          <span class="send-status" id="intakeStatus" role="status"></span>
+        </div>
+      </form>
+
+      <div class="substack" id="substackIntake">
+        <h3>Get the next parts by email</h3>
+        <p>Part B (the published dataset) is out, and Part C (methods in pharmacovigilance) is on its way. AfiaData announces new parts on Substack. Subscribing is separate from this workbook and entirely up to you.</p>
+        <iframe class="substack-embed" title="Subscribe to AfiaData on Substack" loading="lazy"></iframe>
+        <p class="scale-key">Embed not showing? <a class="substack-link" target="_blank" rel="noopener">Subscribe on Substack</a>.</p>
+      </div>
+    </section>
+
+    <!-- WORKBOOK (shown after intake) -->
+    <div id="workbook" hidden style="display:grid; gap:64px;">
+      <section class="part" id="setup"></section>
+      <section class="part" id="lo1"></section>
+      <section class="part" id="lo2"></section>
+      <section class="part" id="lo3"></section>
+      <section class="part" id="lo4"></section>
+
+      <!-- FINISH -->
+      <section class="part" id="finish" aria-labelledby="finish-h">
+        <div class="part-head">
+          <span class="eyebrow">Finish</span>
+          <h2 id="finish-h">What can you do now?</h2>
+          <p>The same five questions and confidence ratings as at the start, plus one question of your own. When you submit, your answers go to AfiaData and you'll see how far you've come.</p>
+          <div class="meta" id="finishMeta"></div>
+        </div>
+        <form class="card" id="finishForm" novalidate>
+          <fieldset class="field">
+            <legend>How confident are you now? <small class="scale-key">1 = not at all, 5 = very</small></legend>
+            <div class="scale" id="postConfidence"></div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>The same five questions</legend>
+            <div id="postQuiz" class="quiz"></div>
+          </fieldset>
+          <div class="field"><label for="f-reflect">What would you now want to ask about Kenya's recall data?</label>
+            <textarea id="f-reflect" required placeholder="For example: Do recalls cluster in the months after a manufacturer's licence renewal?"></textarea></div>
+          <div class="field"><label for="f-feedback">Anything we should change in this workbook? <small>(optional)</small></label>
+            <textarea id="f-feedback"></textarea></div>
+          <input class="honeypot" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="answer-row">
+            <button class="btn-primary" type="submit" id="finishBtn">Submit my workbook</button>
+            <span class="send-status" id="finishStatus" role="status"></span>
+          </div>
+        </form>
+
+        <div id="results" hidden style="display:grid; gap:18px;">
+          <h3 id="resultsTitle">Well done.</h3>
+          <div class="results-grid">
+            <div class="stat"><b id="rScore">–</b><span>quiz score, start → finish</span></div>
+            <div class="stat"><b id="rConf">–</b><span>average confidence, start → finish</span></div>
+            <div class="stat"><b id="rOutcomes">–</b><span>outcomes achieved</span></div>
+          </div>
+          <p id="rGoal"></p>
+          <div class="substack">
+            <h3>Part C is next: methods in pharmacovigilance</h3>
+            <p>Signal detection, disproportionality, trends over time and causality assessment, practised on the same data. Subscribe to hear when it opens.</p>
+            <iframe class="substack-embed" title="Subscribe to AfiaData on Substack" loading="lazy"></iframe>
+            <p class="scale-key">Embed not showing? <a class="substack-link" target="_blank" rel="noopener">Subscribe on Substack</a>.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <div class="inner">
+    <p><strong>PV Afiadata</strong> by AfiaData, for medics by medics. Code MIT, data CC BY 4.0 from the Pharmacy and Poisons Board of Kenya.</p>
+    <p>Questions, or want your data deleted? Write to <span class="mono contact-email">info@afiadata.org</span>. This workbook is for learning and is not a substitute for official PPB safety communications.</p>
+    <p><a class="repo-link" target="_blank" rel="noopener">Project code (Part A)</a> · <a class="dataset-link" target="_blank" rel="noopener">Dataset (Part B)</a> · <button class="btn-ghost" type="button" id="resetBtn" style="padding:4px 10px; font-size:0.85rem;">Start over on this device</button></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var CFG = window.PV_CONFIG;
+  var KEY = "pv-afiadata-partA-v1";
+
+  /* ---------------- content ---------------- */
+
+  var CONF_ITEMS = [
+    ["c1", "Explaining where PV regulatory data comes from"],
+    ["c2", "Cleaning and merging messy records"],
+    ["c3", "Turning free-text reasons into categories"],
+    ["c4", "Interpreting and questioning a statistical test"]
+  ];
+
+  var QUIZ = [
+    { id: "q1", lo: 1, q: "What best describes the difference between a PPB recall and a rapid alert?",
+      opts: [["a", "A recall removes named batches of a product from the market; a rapid alert warns about a risk such as a falsified or substandard product."],
+             ["b", "They are two names for the same notice."],
+             ["c", "Rapid alerts only concern medical devices."],
+             ["d", "Recalls come from WHO and rapid alerts come from PPB."]], answer: "a" },
+    { id: "q2", lo: 1, q: "What does the reference REC/2026/014 tell you?",
+      opts: [["a", "The batch number of the recalled product"], ["b", "That it is the 14th recall reference issued in 2026"],
+             ["c", "That it is a Class 1 (most serious) recall"], ["d", "The manufacturer's licence number"]], answer: "b" },
+    { id: "q3", lo: 2, q: "You want to stack 2016–2021 recalls with 2022–2026 recalls, but the older table has no recall_ref column. What is the best approach?",
+      opts: [["a", "Drop recall_ref from the newer table so the two match."], ["b", "Add an empty recall_ref column to the older table, then stack them."],
+             ["c", "Make up reference numbers for the older recalls."], ["d", "Keep them separate: tables with different columns can't be combined."]], answer: "b" },
+    { id: "q4", lo: 3, q: "Keyword rules put 34 of 121 recall reasons into “Other”. What is the most likely cause?",
+      opts: [["a", "Those recalls have no reason recorded."], ["b", "The keywords don't match how those reasons are worded."],
+             ["c", "pandas lost some rows while reading the file."], ["d", "Those recalls are all adverse drug reactions."]], answer: "b" },
+    { id: "q5", lo: 4, q: "A chi-square test gives p = 0.015, but most expected counts in the table are below 5. What is the most defensible conclusion?",
+      opts: [["a", "Strong proof that the two variables are related."], ["b", "No relationship, because p is above 0.05."],
+             ["c", "Not reliable yet: merge sparse categories or use an exact test before concluding."], ["d", "There is a 1.5% chance that the null hypothesis is true."]], answer: "c" }
+  ];
+
+  var WHY = {
+    lo1: { clinical: "When a patient's medicine is recalled, this table is where the batch, the reason and the date are first recorded.",
+           data: "Every analysis inherits the quirks of its source. Knowing how these rows were produced tells you what they can and can't show.",
+           regulatory: "This is the public record of your sector's quality failures, in the regulator's own words.",
+           other: "This is where Kenya's public record of unsafe medicines starts." },
+    lo2: { clinical: "Inconsistent names hide patterns: one manufacturer spelled two ways looks like two smaller problems.",
+           data: "Schema alignment and entity resolution, on a dataset small enough to check by eye.",
+           regulatory: "Inconsistent records make it harder to see which suppliers keep failing.",
+           other: "Most real data work is cleaning. This is a small, honest example of it." },
+    lo3: { clinical: "Free-text reasons are how quality problems get described. Grouping them shows which failures keep coming back.",
+           data: "Rule-based text classification, and how to measure where it fails before reaching for a model.",
+           regulatory: "Categorised reasons point to where manufacturing and storage controls fail most often.",
+           other: "Turning sentences into categories is how text becomes something you can count." },
+    lo4: { clinical: "A p-value in a paper is only as good as the assumptions behind it. Here you check them yourself.",
+           data: "A chi-square test on sparse data, and why the printed p-value isn't the end of the story.",
+           regulatory: "Before anyone claims local manufacturers fail differently, the evidence has to hold up.",
+           other: "Learning to question a statistical claim, starting with one that is wrong." }
+  };
+
+  // Each part: intro + tasks. Task types: number, text, mc, predict, free.
+  var PARTS = [
+    { id: "setup", num: "0", eyebrow: "Part 0 · 20 min", title: "Can you run the project?",
+      intro: "<p>You'll work on your own copy of the project. It contains the scrapers, the data collected so far and four notebooks.</p>",
+      tasks: [
+        { id: "0.1", title: "Get a working copy",
+          body: "<p>Install <a href='https://docs.astral.sh/uv/getting-started/installation/' target='_blank' rel='noopener'>uv</a> (a Python installer) and <a href='https://git-scm.com/downloads' target='_blank' rel='noopener'>git</a> if you don't have them. Then, in a terminal:</p>" +
+                "<pre><code>git clone https://github.com/afiadata/ppb_recalls.git\ncd ppb_recalls\nuv sync\nuv run jupyter lab</code></pre>" +
+                "<p>Jupyter opens in your browser. Leave it running; you'll use it from Part 2.</p>",
+          novice: "<p><strong>New to the terminal?</strong> On Windows, open <em>PowerShell</em>; on a Mac, open <em>Terminal</em>. Type each line and press Enter. If <code>uv</code> is “not found”, close the terminal and open a new one after installing it.</p>",
+          prompt: "How many CSV files are in the <code>data/raw</code> folder?", type: "number", answer: 5,
+          hint: "List the folder: <code>ls data/raw</code> on Mac or Linux, <code>dir data\\raw</code> on Windows.",
+          solution: "<p>Five: <code>product_info.csv</code>, <code>rapid_alerts.csv</code>, <code>recall_pdf_links.csv</code>, <code>recalls_2016_2021.csv</code> and <code>recalls_2022_onwards.csv</code>.</p>" }
+      ] },
+
+    { id: "lo1", num: "1", eyebrow: "Outcome 1 · 45 min", title: "Where does pharmacovigilance data come from?",
+      intro: "<p>PPB publishes two kinds of safety notice. A <strong>recall</strong> takes named batches of a product off the market, has an official reference such as <code>REC/2026/014</code>, and is classed by how serious the risk is. A <strong>rapid alert</strong> warns about a risk, often a falsified, substandard or unregistered product, and may come from PPB or be passed on from WHO.</p>",
+      tasks: [
+        { id: "1.1", title: "How many rapid alerts has PPB published?",
+          body: "<p>Open <code>data/raw/rapid_alerts.csv</code> in Jupyter, or load it with pandas.</p>",
+          prompt: "How many rapid alerts are in <code>data/raw/rapid_alerts.csv</code>?", type: "number", answer: 67,
+          hint: "<code>len(pd.read_csv('../data/raw/rapid_alerts.csv'))</code> from a notebook in the <code>notebooks</code> folder.",
+          solution: "<pre><code>import pandas as pd\nalerts = pd.read_csv('../data/raw/rapid_alerts.csv')\nlen(alerts)   # 67</code></pre>" },
+        { id: "1.2", title: "What does one recall record tell you?",
+          body: "<p>Each row in <code>data/raw/recalls_2022_onwards.csv</code> is one recall: the date, the reference, the product and its generic (INN) name, the affected batches, the manufacturer and the reason. Find recall <code>REC/2026/014</code>.</p>",
+          prompt: "What reason does PPB give for recall REC/2026/014? A few key words are enough.", type: "text", accept: ["clot"],
+          hint: "Filter on the reference: <code>df[df['recall_ref'] == 'REC/2026/014']['reason']</code>",
+          solution: "<p>“Clot formation during use of a dialysis machine.” It's a heparin product, and heparin is used precisely to stop blood clotting in dialysis circuits. A quality defect with direct clinical consequences.</p>" },
+        { id: "1.3", title: "How does a scraper turn a web page into rows?",
+          body: "<p>Open <code>scripts/02_scrape_recalls_2022_onwards.py</code> and read <code>scrape_recalled</code>. It downloads each year's page from the PPB website, finds the table, and reads each cell of each row into a column. Now run it yourself for 2026 only:</p>" +
+                "<pre><code>uv run python scripts/02_scrape_recalls_2022_onwards.py --start 2026 --end 2026 --out my_2026.csv</code></pre>",
+          predict: "Before you run it: how many 2026 recalls do you expect it to find?",
+          prompt: "How many rows are in your <code>my_2026.csv</code>?", type: "number", min: 16,
+          hint: "Count the rows: <code>len(pd.read_csv('my_2026.csv'))</code>. If it fails, check you're in the project folder and online.",
+          okNote: function (v) { return v > 16 ? "PPB has published " + (v - 16) + " more since this workbook was written. That's exactly how a dataset goes out of date." : "That matches the dataset as last scraped (5 December 2026)."; },
+          solution: "<p>At least 16: that's how many were on the page on 5 December 2026. If PPB has added recalls since, you'll get more, and your scrape is newer than the published dataset.</p>" }
+      ] },
+
+    { id: "lo2", num: "2", eyebrow: "Outcome 2 · 60 min", title: "Can two messy sources become one table?",
+      intro: "<p>PPB's recall pages changed format in 2022, so the project scrapes them in two eras. Before you can analyse ten years of recalls, the two tables have to line up, and the mess inside them has to be found.</p><p>Open <code>notebooks/01_merge_recalls.ipynb</code>.</p>",
+      tasks: [
+        { id: "2.1", title: "Why can't the two eras simply be stacked?",
+          body: "<p>Compare the columns of <code>recalls_2016_2021.csv</code> and <code>recalls_2022_onwards.csv</code>. The notebook's “columns comparison” cell prints them side by side.</p>",
+          prompt: "Which column exists from 2022 onwards but not in 2016–2021?", type: "text", accept: ["recall_ref", "recall ref", "recall reference"],
+          hint: "<code>set(new.columns) - set(old.columns)</code>",
+          solution: "<p><code>recall_ref</code>. PPB only started giving recalls official reference numbers in 2022, so the notebook adds an empty <code>recall_ref</code> column to the older table before stacking.</p>" },
+        { id: "2.2", title: "Merge them",
+          body: "<p>Run the notebook down to the cell that saves <code>recalls_combined.csv</code>.</p>",
+          prompt: "How many rows does <code>data/processed/recalls_combined.csv</code> have?", type: "number", answer: 199,
+          hint: "<code>df_all.shape</code> after the concat, or <code>len(pd.read_csv('../data/processed/recalls_combined.csv'))</code>",
+          solution: "<p>199: 78 from 2016–2021 plus 121 from 2022 onwards.</p>" },
+        { id: "2.3", title: "Find the mess in a name column",
+          body: "<p>Rapid alerts record who issued them in the <code>source</code> column. In principle that's only a handful of organisations.</p>",
+          prompt: "How many different values appear in the <code>source</code> column of <code>rapid_alerts.csv</code>?", type: "number", answer: 10,
+          hint: "<code>alerts['source'].value_counts()</code> shows each value and how often it appears.",
+          solution: "<p>Ten values for three issuers: “PPB”, “Pharmacy and Poisons Board”, “Pharmacy and Poisons Board (PPB)”, “WHO”, “World Health Organisation” and so on, plus one Australian Government alert. Counting alerts by issuer without cleaning this first would give the wrong answer.</p>",
+          followup: { id: "2.3b", label: "How would you clean it? Write the mapping you'd use, in words or code.", optional: true } },
+        { id: "2.4", title: "Find dates that don't belong",
+          body: "<p>Each record's <code>year</code> is the year of the PPB page it was listed on. Its <code>date</code> is the date on the notice. Usually they agree.</p>",
+          prompt: "How many recalls on the 2016 page are dated before 2016?", type: "number", answer: 2,
+          hint: "<code>old[old['year'] == 2016][['year', 'date', 'product_name']]</code>",
+          solution: "<p>Two, dated 2013 and 2015. They might be late postings or typing errors. Either way, “recalls per year” depends on which column you count by, so say which one you used.</p>" }
+      ] },
+
+    { id: "lo3", num: "3", eyebrow: "Outcome 3 · 75 min", title: "What do recall reasons say?",
+      intro: "<p>Each recall's reason is free text written by PPB. <code>scripts/07_categorize_reasons.py</code> sorts reasons into categories using keyword rules: if a reason mentions “particles” it's <em>particulate contamination</em>, and so on. Anything no rule catches lands in <em>Other</em>.</p><pre><code>uv run python scripts/07_categorize_reasons.py</code></pre>",
+      tasks: [
+        { id: "3.1", title: "What goes wrong most often?",
+          body: "<p>The script writes <code>data/processed/category_summary.csv</code>, a count per category.</p>",
+          prompt: "Apart from “Other”, which category is the most common?", type: "text", accept: ["specification", "oos"],
+          hint: "<code>pd.read_csv('../data/processed/category_summary.csv')</code> is already sorted by count.",
+          solution: "<p><strong>Out of specification</strong> (30 recalls): a laboratory test, such as assay or dissolution, gave a result outside the approved limits.</p>" },
+        { id: "3.2", title: "How big is the blind spot?",
+          body: "<p>A classifier is only as good as what it misses. Look at <code>data/processed/other_reasons.csv</code>: these are the reasons no rule matched.</p>",
+          prompt: "How many recalls land in “Other”?", type: "number", answer: 34,
+          hint: "It's the first row of <code>category_summary.csv</code>.",
+          solution: "<p>34 of 121, more than a quarter. Many are plain misses: newer notices say “failed to comply” where the rules look for “failure to comply”, or describe a colour without the word “change”.</p>" },
+        { id: "3.3", title: "Improve the rules",
+          body: "<p>Edit <code>categorize_reasons</code> in <code>scripts/07_categorize_reasons.py</code>. Add keywords, or new categories, that catch reasons from <code>other_reasons.csv</code>. Re-run the script and check the new count. Keep each rule specific: a rule that matches everything empties “Other” but tells you nothing.</p>",
+          prompt: "What is your new “Other” count?", type: "number", max: 33, min: 0,
+          hint: "Start with the most common wording in <code>other_reasons.csv</code>. Matching is on lower-case text with punctuation removed, so write keywords in lower case.",
+          okNote: function (v) { return "You moved " + (34 - v) + " recalls out of “Other”."; },
+          solution: "<p>For example, adding <code>\"failed to comply\"</code> to the out-of-specification rule, and <code>\"color observed\"</code> / <code>\"colour observed\"</code> to the colour rule, already moves several. There is no single right answer: what matters is that each rule is defensible.</p>",
+          followup: { id: "3.3b", label: "Paste one rule you added and say which reason it catches.", optional: false } },
+        { id: "3.4", title: "Does it change the story?",
+          body: "<p>Re-run <code>notebooks/02_recall_reasons.ipynb</code> with your improved categories and compare the trend charts with the originals.</p>",
+          prompt: "Did your changes alter which problems look most common, or how they trend? In one or two sentences.", type: "free" }
+      ] },
+
+    { id: "lo4", num: "4", eyebrow: "Outcome 4 · 60 min", title: "Is a pattern in the data real?",
+      intro: "<p>Do Kenyan manufacturers get recalled for different reasons than manufacturers abroad? <code>notebooks/04_manufacturer_chi_square.ipynb</code> tests this with a chi-square test of independence. Run it from the top.</p>",
+      tasks: [
+        { id: "4.1", title: "What does the contingency table count?",
+          body: "<p>The cell headed <code>#build contingency table</code> makes a table with one row per country group (Kenya, other countries) and one column per reason category. Each cell counts the recalls with that combination.</p>",
+          prompt: "How many reason-category columns does the table have?", type: "number", answer: 20,
+          hint: "<code>contingency.shape</code>. Or work back from the degrees of freedom: (rows − 1) × (columns − 1).",
+          solution: "<p>20 columns: with 2 rows, the degrees of freedom are (2 − 1) × (20 − 1) = 19, which the test prints.</p>" },
+        { id: "4.2", title: "Report the result",
+          body: "<p>The cell headed <code>#run chi-square test</code> runs <code>chi2_contingency</code> and prints the statistic, degrees of freedom and p-value.</p>",
+          prompt: "What p-value does the test report? (Three or four decimal places.)", type: "number", range: [0.0140, 0.0160],
+          hint: "It's the line starting <code>p-value:</code>.",
+          solution: "<p>p ≈ 0.0148, with χ² ≈ 34.78 on 19 degrees of freedom.</p>" },
+        { id: "4.3", title: "Spot the error",
+          body: "<p>Read the markdown cell under the test, headed <em>Interpretation</em>. It says there is <em>no statistically significant relationship (p &gt; 0.05)</em>.</p>",
+          prompt: "Is that interpretation consistent with the result you just reported?", type: "mc",
+          opts: [["a", "Yes: the relationship is not significant."], ["b", "No: the p-value is below 0.05, so the sentence contradicts the number."], ["c", "It can't be checked from the output."]], answer: "b",
+          hint: "Compare 0.0148 with 0.05.",
+          solution: "<p>It contradicts the number. The sentence was probably written for an earlier version of the data and never updated. Reading the output, not just the prose around it, is a skill every reviewer needs.</p>" },
+        { id: "4.4", title: "Check the assumption",
+          body: "<p>The chi-square p-value is an approximation that holds only when expected counts are large enough. A common guideline is that no more than 20% of cells should have an expected count below 5. The test returns the expected counts as its fourth value.</p>",
+          prompt: "What percentage of the expected counts are below 5?", type: "number", range: [74, 76],
+          hint: "<pre><code>chi2, p, dof, expected = chi2_contingency(contingency)\n(expected &lt; 5).mean() * 100</code></pre>",
+          solution: "<p>75%: 30 of the 40 cells. Far above 20%, so the p-value of 0.0148 can't be trusted as it stands, whichever way the sentence reads. Merging rare categories or using an exact or simulation-based test would be the next step.</p>" },
+        { id: "4.5", title: "Write the conclusion you'd defend",
+          body: "<p>Put 4.2, 4.3 and 4.4 together.</p>",
+          prompt: "In one or two sentences, what can this analysis honestly conclude?", type: "free" }
+      ] }
+  ];
+
+  /* ---------------- state ---------------- */
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var S = load();
+  S.tasks = S.tasks || {};
+
+  function uid() { return "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]; }); }
+  function firstName() { return (S.student && S.student.name || "").trim().split(/\s+/)[0] || "there"; }
+
+  /* ---------------- sending ---------------- */
+
+  function send(payload) {
+    if (!CFG.formspreeId) return Promise.resolve({ ok: true, offline: true });
+    return fetch("https://formspree.io/f/" + encodeURIComponent(CFG.formspreeId), {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok) return { ok: true };
+        var msg = (j && j.errors && j.errors.map(function (e) { return e.message; }).join(" ")) || ("The form service answered " + r.status + ".");
+        return { ok: false, msg: msg };
+      });
+    }).catch(function () { return { ok: false, msg: "Couldn't reach the form service. Check your connection and try again." }; });
+  }
+
+  /* ---------------- shared widgets ---------------- */
+
+  function renderScale(container, prefix, values) {
+    container.innerHTML = "";
+    CONF_ITEMS.forEach(function (item) {
+      var row = document.createElement("div"); row.className = "opts";
+      var label = document.createElement("span"); label.textContent = item[1];
+      for (var n = 1; n <= 5; n++) {
+        var l = document.createElement("label");
+        var i = document.createElement("input"); i.type = "radio"; i.name = prefix + item[0]; i.value = n; i.required = true;
+        i.setAttribute("aria-label", item[1] + ": " + n);
+        if (values && String(values[item[0]]) === String(n)) i.checked = true;
+        var s = document.createElement("span"); s.textContent = n;
+        l.appendChild(i); l.appendChild(s); row.appendChild(l);
+      }
+      container.appendChild(label); container.appendChild(row);
+    });
+  }
+  function readScale(form, prefix) {
+    var out = {}, missing = false;
+    CONF_ITEMS.forEach(function (item) {
+      var c = form.querySelector("input[name='" + prefix + item[0] + "']:checked");
+      if (c) out[item[0]] = Number(c.value); else missing = true;
+    });
+    return missing ? null : out;
+  }
+  function renderQuiz(container, prefix, values) {
+    container.innerHTML = "";
+    QUIZ.forEach(function (q, idx) {
+      var fs = document.createElement("div"); fs.className = "field";
+      var p = document.createElement("p"); p.innerHTML = "<strong>" + (idx + 1) + ".</strong> " + esc(q.q);
+      var mc = document.createElement("div"); mc.className = "mc";
+      q.opts.forEach(function (o) {
+        var l = document.createElement("label");
+        var i = document.createElement("input"); i.type = "radio"; i.name = prefix + q.id; i.value = o[0]; i.required = true;
+        if (values && values[q.id] === o[0]) i.checked = true;
+        var s = document.createElement("span"); s.textContent = o[1];
+        l.appendChild(i); l.appendChild(s); mc.appendChild(l);
+      });
+      fs.appendChild(p); fs.appendChild(mc); container.appendChild(fs);
+    });
+  }
+  function readQuiz(form, prefix) {
+    var out = {}, missing = false;
+    QUIZ.forEach(function (q) {
+      var c = form.querySelector("input[name='" + prefix + q.id + "']:checked");
+      if (c) out[q.id] = c.value; else missing = true;
+    });
+    return missing ? null : out;
+  }
+  function quizScore(ans) { return QUIZ.reduce(function (n, q) { return n + (ans && ans[q.id] === q.answer ? 1 : 0); }, 0); }
+  function avg(o) { var v = CONF_ITEMS.map(function (c) { return o[c[0]]; }); return v.reduce(function (a, b) { return a + b; }, 0) / v.length; }
+
+  /* ---------------- tasks ---------------- */
+
+  function checkTask(t, raw) {
+    var v = String(raw).trim();
+    if (t.type === "free") return { ok: v.length >= 10, msg: v.length >= 10 ? "Saved." : "Write a sentence or two." };
+    if (t.type === "text") {
+      var low = v.toLowerCase();
+      var hit = t.accept.some(function (a) { return low.indexOf(a) !== -1; });
+      return { ok: hit, msg: hit ? "Matches the data." : "Not quite." };
+    }
+    if (t.type === "mc") return { ok: v === t.answer, msg: v === t.answer ? "Right." : "Not quite." };
+    var n = Number(v.replace(",", "."));
+    if (v === "" || !isFinite(n)) return { ok: false, msg: "Enter a number." };
+    var ok;
+    if (t.range) ok = n >= t.range[0] && n <= t.range[1];
+    else if (t.answer != null) ok = n === t.answer;
+    else ok = (t.min == null || n >= t.min) && (t.max == null || n <= t.max);
+    var msg = ok ? "Matches the data." : "Not quite.";
+    if (ok && t.okNote) msg += " " + t.okNote(n);
+    if (!ok && t.max != null && n > t.max) msg = "That's not lower than the 34 you started with yet.";
+    return { ok: ok, msg: msg };
+  }
+
+  function renderPart(part) {
+    var sec = $(part.id);
+    var bg = (S.student && S.student.background) || "other";
+    var novice = S.student && S.student.python === "none";
+    var fast = S.student && S.student.python === "comfortable";
+    var html = "<div class='part-head'><span class='eyebrow'>" + part.eyebrow + "</span><h2>" + part.title + "</h2>" + part.intro;
+    if (WHY[part.id]) html += "<p class='why'><b>Why this matters for you:</b> " + esc(WHY[part.id][bg]) + "</p>";
+    if (fast && part.id === "setup") html += "<p class='note'><strong>Fast track:</strong> you write pandas comfortably, so skim the explanations and go straight to each Try it.</p>";
+    html += "<div class='meta' id='meta-" + part.id + "'></div></div>";
+    sec.innerHTML = html;
+
+    part.tasks.forEach(function (t) {
+      var st = S.tasks[t.id] || {};
+      var card = document.createElement("article"); card.className = "task"; card.id = "task-" + t.id.replace(".", "-");
+      var h = "<div class='task-head'><h3><span class='task-num'>" + t.id + "</span> " + esc(t.title) + "</h3><span class='chip' data-status></span></div>";
+      h += "<div class='body'>" + t.body + (novice && t.novice ? t.novice : "") + "</div>";
+      h += "<div class='tryit'><span class='tryit-label'>Try it " + t.id + "</span>";
+      if (t.predict) h += "<label class='field'><span>" + t.predict + "</span><input type='number' data-predict placeholder='Your prediction'></label>";
+      h += t.type === "mc" ? "<p>" + t.prompt + "</p>" : "<label for='in-" + t.id + "'>" + t.prompt + "</label>";
+      if (t.type === "mc") {
+        h += "<div class='mc' data-mc>" + t.opts.map(function (o) {
+          return "<label><input type='radio' name='mc-" + t.id + "' value='" + o[0] + "'><span>" + esc(o[1]) + "</span></label>";
+        }).join("") + "</div><div class='answer-row'><button type='button' class='btn-primary' data-check>Check</button></div>";
+      } else if (t.type === "free") {
+        h += "<textarea id='in-" + t.id + "' data-input></textarea><div class='answer-row'><button type='button' class='btn-primary' data-check>Save answer</button></div>";
+      } else {
+        h += "<div class='answer-row'><input id='in-" + t.id + "' data-input type='text' inputmode='" + (t.type === "number" ? "decimal" : "text") + "' autocomplete='off'>" +
+             "<button type='button' class='btn-primary' data-check>Check</button></div>";
+      }
+      if (t.followup) h += "<label class='field'><span>" + esc(t.followup.label) + (t.followup.optional ? " <small>(optional)</small>" : "") + "</span><textarea data-followup></textarea></label>";
+      h += "<div class='feedback' data-feedback role='status' hidden></div>";
+      if (t.hint) h += "<details" + (novice ? " open" : "") + "><summary>Hint</summary><div>" + t.hint + "</div></details>";
+      if (t.solution) h += "<details data-solution><summary>Reveal the answer</summary><div>" + t.solution + "</div></details>";
+      h += "</div>";
+      card.innerHTML = h;
+      sec.appendChild(card);
+
+      var input = card.querySelector("[data-input]");
+      var fb = card.querySelector("[data-feedback]");
+      var chip = card.querySelector("[data-status]");
+      var pred = card.querySelector("[data-predict]");
+      var follow = card.querySelector("[data-followup]");
+      if (st.value != null) {
+        if (t.type === "mc") { var r = card.querySelector("input[value='" + st.value + "']"); if (r) r.checked = true; }
+        else if (input) input.value = st.value;
+      }
+      if (pred && st.prediction != null) pred.value = st.prediction;
+      if (follow && st.followup) follow.value = st.followup;
+      function paint(res) {
+        chip.textContent = st.ok ? "✓ Done" : (st.attempts ? "Not yet" : "To do");
+        chip.className = "chip" + (st.ok ? " ok" : "");
+        if (res) { fb.hidden = false; fb.className = "feedback " + (res.ok ? "ok" : "bad"); fb.textContent = (res.ok ? "✅ " : "❌ ") + res.msg; }
+      }
+      paint(st.ok != null && st.value != null ? checkTask(t, st.value) : null);
+
+      card.querySelector("[data-solution]") && card.querySelector("[data-solution]").addEventListener("toggle", function (e) {
+        if (e.target.open) { st.revealed = true; S.tasks[t.id] = st; save(); }
+      });
+      card.querySelector("[data-check]").addEventListener("click", function () {
+        var val;
+        if (t.type === "mc") { var c = card.querySelector("input[name='mc-" + t.id + "']:checked"); if (!c) { fb.hidden = false; fb.className = "feedback info"; fb.textContent = "Choose an answer first."; return; } val = c.value; }
+        else val = input.value;
+        var res = checkTask(t, val);
+        if (res.ok && follow && !t.followup.optional && follow.value.trim().length < 5) {
+          res = { ok: false, msg: "Correct number. Now add the rule you used, in the box below." };
+        }
+        st.value = val; st.attempts = (st.attempts || 0) + 1; st.ok = res.ok;
+        if (res.ok && st.firstTry == null) st.firstTry = st.attempts === 1;
+        if (pred) st.prediction = pred.value;
+        if (follow) st.followup = follow.value;
+        S.tasks[t.id] = st; save(); paint(res); refreshProgress();
+      });
+      if (input && t.type !== "free") input.addEventListener("keydown", function (e) { if (e.key === "Enter") card.querySelector("[data-check]").click(); });
+      if (follow) follow.addEventListener("change", function () { st.followup = follow.value; S.tasks[t.id] = st; save(); });
+      if (pred) pred.addEventListener("change", function () { st.prediction = pred.value; S.tasks[t.id] = st; save(); });
+    });
+  }
+
+  function partDone(part) { return part.tasks.every(function (t) { return S.tasks[t.id] && S.tasks[t.id].ok; }); }
+  function allTasks() { return PARTS.reduce(function (a, p) { return a.concat(p.tasks); }, []); }
+
+  function refreshProgress() {
+    var tasks = allTasks(), done = tasks.filter(function (t) { return S.tasks[t.id] && S.tasks[t.id].ok; }).length;
+    $("progressText").textContent = done + " of " + tasks.length + " done";
+    $("progressFill").style.width = (100 * done / tasks.length) + "%";
+    PARTS.forEach(function (p) {
+      var n = p.tasks.filter(function (t) { return S.tasks[t.id] && S.tasks[t.id].ok; }).length;
+      var m = $("meta-" + p.id); if (m) m.textContent = n + " of " + p.tasks.length + " tasks done";
+      var a = document.querySelector(".rail a[data-part='" + p.id + "']"); if (a) a.parentNode.className = partDone(p) ? "done" : "";
+    });
+    var s = document.querySelector(".rail a[data-part='start']"); if (s) s.parentNode.className = S.student ? "done" : "";
+    var f = document.querySelector(".rail a[data-part='finish']"); if (f) f.parentNode.className = S.completionSent ? "done" : "";
+    var outcomes = PARTS.filter(function (p) { return p.id !== "setup" && partDone(p); }).length;
+    $("finishMeta").textContent = outcomes + " of 4 outcomes achieved so far. You can submit at any point; unfinished tasks are sent as unfinished.";
+  }
+
+  /* ---------------- views ---------------- */
+
+  function showGreeting() {
+    var g = $("greeting"); g.hidden = false; g.innerHTML = "";
+    var h = document.createElement("strong"); h.textContent = (S.completionSent ? "Well done, " : "Welcome, ") + firstName() + ".";
+    var p = document.createElement("span");
+    p.textContent = S.completionSent ? "You've submitted your workbook. Your answers stay here if you want to keep exploring."
+      : (S.student.goal ? "Your goal: “" + S.student.goal.replace(/[.!\s]+$/, "") + "”. Keep it in mind as you go." : "Pick up wherever you left off.");
+    g.appendChild(h); g.appendChild(p);
+  }
+
+  function enterWorkbook() {
+    $("intakeForm").hidden = true;
+    $("start-h").textContent = "You're signed up, " + firstName() + ".";
+    $("workbook").hidden = false; $("progressWrap").hidden = false;
+    PARTS.forEach(renderPart);
+    renderScale($("postConfidence"), "post_", S.post && S.post.conf);
+    renderQuiz($("postQuiz"), "post_", S.post && S.post.quiz);
+    if (S.post && S.post.reflection) $("f-reflect").value = S.post.reflection;
+    if (S.completionSent) showResults();
+    showGreeting(); refreshProgress();
+  }
+
+  function showResults() {
+    $("finishForm").hidden = true; $("results").hidden = false;
+    var pre = S.pre.score, post = S.post.score;
+    $("rScore").textContent = pre + " → " + post + " / 5";
+    $("rConf").textContent = avg(S.pre.conf).toFixed(1) + " → " + avg(S.post.conf).toFixed(1);
+    $("rOutcomes").textContent = PARTS.filter(function (p) { return p.id !== "setup" && partDone(p); }).length + " of 4";
+    $("resultsTitle").textContent = "Well done, " + firstName() + ".";
+    $("rGoal").textContent = S.student.goal ? "Your goal at the start: “" + S.student.goal.replace(/[.!\s]+$/, "") + "”. Did this get you there? Tell us any time at " + CFG.contactEmail + "." : "";
+  }
+
+  /* ---------------- forms ---------------- */
+
+  function wireIntake() {
+    var form = $("intakeForm");
+    renderScale($("preConfidence"), "pre_");
+    renderQuiz($("preQuiz"), "pre_");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var status = $("intakeStatus");
+      var name = $("f-name").value.trim(), email = $("f-email").value.trim(), bg = $("f-bg").value;
+      var py = form.querySelector("input[name='python']:checked"), goal = $("f-goal").value.trim();
+      var conf = readScale(form, "pre_"), quiz = readQuiz(form, "pre_");
+      var problems = [];
+      if (!name) problems.push("your name");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) problems.push("a valid email");
+      if (!bg) problems.push("your background");
+      if (!py) problems.push("your Python experience");
+      if (!goal) problems.push("what you want to get out of this");
+      if (!conf) problems.push("all four confidence ratings");
+      if (!quiz) problems.push("all five questions");
+      if (!$("f-consent").checked) problems.push("your agreement to the data note");
+      if (problems.length) { status.textContent = "Please add " + problems.join(", ") + "."; return; }
+      if (form.querySelector("[name=_gotcha]").value) return;
+
+      S.studentId = S.studentId || uid();
+      S.student = { name: name, email: email, background: bg, institution: $("f-inst").value.trim(), python: py.value, goal: goal, started: new Date().toISOString() };
+      S.pre = { conf: conf, quiz: quiz, score: quizScore(quiz) };
+      save();
+
+      var payload = {
+        _subject: "PV Afiadata Part A · new student: " + name,
+        form_type: "intake", student_id: S.studentId, name: name, email: email,
+        background: bg, institution: S.student.institution, python_level: py.value, goal: goal,
+        consent: "yes", started_at: S.student.started, pre_quiz_score: S.pre.score + "/5"
+      };
+      QUIZ.forEach(function (q) { payload["pre_" + q.id] = quiz[q.id] + (quiz[q.id] === q.answer ? " (correct)" : ""); });
+      CONF_ITEMS.forEach(function (c) { payload["pre_confidence_" + c[0]] = conf[c[0]]; });
+
+      var btn = $("intakeBtn"); btn.disabled = true; status.textContent = "Saving…";
+      send(payload).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { status.textContent = r.msg + " Your answers are saved here; press the button again to retry."; return; }
+        S.intakeSent = true; S.intakeOffline = !!r.offline; save();
+        enterWorkbook();
+        $("setup").scrollIntoView();
+      });
+    });
+  }
+
+  function wireFinish() {
+    var form = $("finishForm");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var status = $("finishStatus");
+      var conf = readScale(form, "post_"), quiz = readQuiz(form, "post_"), reflection = $("f-reflect").value.trim();
+      var problems = [];
+      if (!conf) problems.push("all four confidence ratings");
+      if (!quiz) problems.push("all five questions");
+      if (reflection.length < 10) problems.push("your question about the data");
+      if (problems.length) { status.textContent = "Please add " + problems.join(", ") + "."; return; }
+      if (form.querySelector("[name=_gotcha]").value) return;
+
+      S.post = { conf: conf, quiz: quiz, score: quizScore(quiz), reflection: reflection, feedback: $("f-feedback").value.trim(), finished: new Date().toISOString() };
+      save();
+
+      var outcomes = PARTS.filter(function (p) { return p.id !== "setup"; }).map(function (p) { return p.id + ":" + (partDone(p) ? "achieved" : "not yet"); });
+      var payload = {
+        _subject: "PV Afiadata Part A · workbook submitted: " + S.student.name,
+        form_type: "completion", student_id: S.studentId, name: S.student.name, email: S.student.email,
+        background: S.student.background, python_level: S.student.python,
+        started_at: S.student.started, finished_at: S.post.finished,
+        pre_quiz_score: S.pre.score + "/5", post_quiz_score: S.post.score + "/5", quiz_gain: S.post.score - S.pre.score,
+        pre_confidence_avg: avg(S.pre.conf).toFixed(2), post_confidence_avg: avg(S.post.conf).toFixed(2),
+        outcomes: outcomes.join(", "),
+        tasks_done: allTasks().filter(function (t) { return S.tasks[t.id] && S.tasks[t.id].ok; }).length + "/" + allTasks().length,
+        reflection: reflection, feedback: S.post.feedback
+      };
+      QUIZ.forEach(function (q) { payload["post_" + q.id] = quiz[q.id] + (quiz[q.id] === q.answer ? " (correct)" : ""); });
+      CONF_ITEMS.forEach(function (c) { payload["post_confidence_" + c[0]] = conf[c[0]]; });
+      allTasks().forEach(function (t) {
+        var st = S.tasks[t.id] || {};
+        var k = "task_" + t.id.replace(".", "_");
+        payload[k] = st.value == null ? "(not attempted)" : String(st.value).slice(0, 1000);
+        payload[k + "_status"] = st.ok ? ("done" + (st.firstTry ? ", first try" : ", after " + st.attempts + " tries")) : (st.attempts ? "not yet (" + st.attempts + " tries)" : "not attempted");
+        if (st.revealed) payload[k + "_status"] += ", answer revealed";
+        if (st.prediction) payload[k + "_prediction"] = st.prediction;
+        if (st.followup) payload[k + "_note"] = String(st.followup).slice(0, 1000);
+      });
+
+      var btn = $("finishBtn"); btn.disabled = true; status.textContent = "Sending…";
+      send(payload).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { status.textContent = r.msg + " Your answers are saved here; press the button again to retry."; return; }
+        S.completionSent = true; S.completionOffline = !!r.offline; save();
+        showResults(); showGreeting(); refreshProgress();
+        $("results").scrollIntoView();
+      });
+    });
+  }
+
+  /* ---------------- boot ---------------- */
+
+  document.querySelectorAll(".contact-email").forEach(function (el) { el.textContent = CFG.contactEmail; });
+  document.querySelectorAll(".substack-embed").forEach(function (el) { el.src = CFG.substack + "/embed"; });
+  document.querySelectorAll(".substack-link").forEach(function (el) { el.href = CFG.substack + "/subscribe"; });
+  document.querySelectorAll(".repo-link").forEach(function (el) { el.href = CFG.repo; });
+  document.querySelectorAll(".dataset-link").forEach(function (el) { el.href = CFG.dataset; });
+  $("resetBtn").addEventListener("click", function () {
+    var btn = this;
+    if (btn.dataset.armed) { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); return; }
+    btn.dataset.armed = "1"; btn.textContent = "Click again to erase your answers on this device";
+    setTimeout(function () { delete btn.dataset.armed; btn.textContent = "Start over on this device"; }, 5000);
+  });
+
+  wireIntake(); wireFinish();
+  if (S.student && S.intakeSent) enterWorkbook();
+})();
+</script>
+</body>
+</html>
