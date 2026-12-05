@@ -52,6 +52,7 @@ def extract_product_info(start_year, end_year):
 
                         product_info.append({
                             'year': year,
+                            'recall_ref': columns[2].get_text(strip=True),
                             'product': product_text,
                             'url': product_url
                         })

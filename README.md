@@ -10,10 +10,10 @@ pharmacovigilance (PV) data work, using real Kenyan regulatory data.
 | Part | Repository | What it holds |
 |------|------------|---------------|
 | **A (this repo)** | `afiadata/ppb_recalls` | Scrapers, cleaning steps, EDA notebooks, dashboard |
-| **B** | [`afiadata/ppb-kenya-recalls`](https://github.com/afiadata/ppb-kenya-recalls) · [Hugging Face](https://huggingface.co/datasets/afiadata/ppb-kenya-recalls) | The curated, published dataset: recalls 2016–2025, rapid alerts, source PDFs, full-text corpus, data dictionary |
+| **B** | [`afiadata/ppb-kenya-recalls`](https://github.com/afiadata/ppb-kenya-recalls) · [Hugging Face](https://huggingface.co/datasets/AfiadataKe/ppb-kenya-recalls-dataset) | The curated, published dataset: recalls 2016–2026, rapid alerts, source PDFs, full-text corpus, data dictionary |
 
-Part A is the workshop where the data gets built. Part B is the finished product.
-`data/processed/recalls_combined.csv` here is the same file published in Part B.
+Part A is the workshop where the data gets built. Part B is the finished product, and
+script 08 builds it from this repo.
 
 ---
 
@@ -68,11 +68,13 @@ ppb_recalls/
      ├─ 03_scrape_rapid_alerts.py         → data/raw/rapid_alerts.csv
      ├─ 04_scrape_recall_product_links.py → data/raw/product_info.csv
      │       └─ 05_download_recall_pdfs.py       → data/pdfs/recalls/
+     │                                             data/raw/recall_pdf_links.csv
      └─ 06_download_rapid_alert_pdfs.py   → data/pdfs/rapid_alerts/
      │
-     ├─ notebooks/01_merge_recalls.ipynb  → data/processed/recalls_combined.csv  ──► Part B
-     └─ 07_categorize_reasons.py          → data/processed/reasons_with_year.csv
-                                            data/processed/category_summary.csv
+     ├─ notebooks/01_merge_recalls.ipynb  → data/processed/recalls_combined.csv
+     ├─ 07_categorize_reasons.py          → data/processed/reasons_with_year.csv
+     │                                      data/processed/category_summary.csv
+     └─ 08_build_dataset.py               → ../ppb-kenya-recalls/  (Part B)
 ```
 
 Run any script from the project root. The scrapers take `--start`, `--end` and `--out`:
@@ -87,7 +89,22 @@ uv run python scripts/02_scrape_recalls_2022_onwards.py --start 2026 --end 2026 
 PPB opens a new page each year, and every scraper keeps a table of those URLs (the 2024
 page, for example, is `Product%20recalled%202024`). To add a year: find the new page on the
 PPB site, add it to the `years` table in scripts 02 and 04 (script 03 builds the alerts URL
-itself), raise `--end`, re-run 02–07, then re-run the notebooks.
+itself), raise `--end`, re-run 02–07, re-run the notebooks, then run 08 to rebuild Part B.
+
+### Building Part B
+
+```bash
+uv sync --extra dataset          # pdfplumber; also needs poppler and tesseract installed
+uv run python scripts/08_build_dataset.py --partial-year 2026 --partial-note "(to end of July)"
+```
+
+Script 08 writes the data files, manifests, full text and chart into `../ppb-kenya-recalls`.
+It reuses text already extracted in the previous release, so only new PDFs are read. It
+does not touch Part B's README, data dictionary or curation log, which are written by hand.
+
+Each recall PDF is linked to its recall through the PDF link on the recall's own PPB page
+(`data/raw/recall_pdf_links.csv`, from script 05). The number at the start of PPB's PDF
+filenames is not reliable for this: in 2025 it was off by one or more for six recalls.
 
 > **Note on scraping.** Scripts 01–06 hit the live PPB website. Its page structure and URLs
 > change over time (for example, the 2024 recalls page has its own URL), so a scraper that
@@ -99,7 +116,7 @@ itself), raise `--end`, re-run 02–07, then re-run the notebooks.
 The source PDFs (about 50 MB) are **not stored in this repo**. Either:
 
 - run `scripts/05_download_recall_pdfs.py` and `scripts/06_download_rapid_alert_pdfs.py`, or
-- download them from **Part B**, which also provides the extracted full text as JSONL.
+- download them from **Part B** on [Hugging Face](https://huggingface.co/datasets/AfiadataKe/ppb-kenya-recalls-dataset/tree/main), which also provides the extracted full text as JSONL.
 
 ---
 
@@ -128,12 +145,12 @@ uv run streamlit run dashboard/app.py
 | `raw/recalls_2016_2021.csv` | 78 | No official `recall_ref` before 2022 |
 | `raw/recalls_2022_onwards.csv` | 121 | 2022 to July 2026 |
 | `raw/rapid_alerts.csv` | 67 | 2018 to August 2026, PPB and WHO alerts |
-| `raw/product_info.csv` | 121 | Links to individual recall pages / PDFs |
+| `raw/product_info.csv` | 121 | Link to each recall's own PPB page |
+| `raw/recall_pdf_links.csv` | 121 | The PDF each recall page links (116 have one) |
 | `processed/recalls_combined.csv` | 199 | **Final recalls table, 2016–2026** |
 | `processed/reasons_with_year.csv` | 121 | Recalls from 2022 with a reason category |
 
-Last scraped: 5 December 2026. Part B currently publishes the 183 records up to 2025;
-the 16 records from 2026 are new here.
+Last scraped: 5 December 2026.
 
 Column definitions are in Part B's
 [`data_dictionary.md`](https://github.com/afiadata/ppb-kenya-recalls/blob/main/data_dictionary.md).

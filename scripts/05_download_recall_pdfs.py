@@ -1,107 +1,100 @@
+"""Download the PDF notice for each recall and record which PDF belongs to which recall.
+
+Every recall in data/raw/product_info.csv has its own page on the PPB website, and that
+page links the official PDF notice. This script visits each page, downloads the PDF to
+data/pdfs/recalls/ as "<year>_<original filename>", and writes the link between recall and
+PDF to data/raw/recall_pdf_links.csv.
+
+Taking the link from the recall's own page is exact. Guessing it from the number in the
+PDF filename is not: PPB's file numbering drifts away from the official recall_ref.
+"""
+import argparse
+import os
+import time
+from urllib.parse import urljoin
+
+import pandas as pd
 import requests
 from bs4 import BeautifulSoup
-import argparse
-import time
-import os
-import pandas as pd
-from urllib.parse import urljoin
-from _paths import RAW, PDFS
+
+from _paths import PDFS, RAW
+
+PRODUCT_INFO = RAW / "product_info.csv"
+LINKS = RAW / "recall_pdf_links.csv"
+LINK_COLUMNS = ["year", "recall_ref", "product", "page_url", "pdf_url", "pdf_filename"]
 
 
-csv_filepath = RAW / "product_info.csv"
-
-def get_url(csv_filepath):
-    """
-    Read product info URLs from product_info.csv 
-
-    Args:
-        csv_filepath (str)
-    """
-    url_list = []
-    try:
-        df = pd.read_csv(csv_filepath)
-        for index, row in df.iterrows():
-            year = row['year']
-            product_url = row['url']
-            if pd.notna(product_url):  # Check for non-missing URLs
-                print(f"Processing URL from CSV: {product_url}")
-                url_list.append({
-                    'year': year,
-                    'url': product_url
-                })
-            else:
-                print(f"Warning: Skipping row at index {index} with empty 'url'.")
-    except FileNotFoundError:
-        print(f"Error: CSV file not found at {csv_filepath}")
-    except Exception as e:  
-        print(f"An error occurred while processing the CSV file: {e}")
-    return url_list
+def pdf_links_on_page(url):
+    """Return the absolute URLs of every PDF linked from a page."""
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.content, "html.parser")
+    links = [urljoin(url, a["href"]) for a in soup.find_all("a", href=True)]
+    return list(dict.fromkeys(u for u in links if u.lower().endswith(".pdf")))
 
 
-def download_pdfs(url_list, download_folder):
-    """
-    Downloads all PDF files found on the URLs in the provided list.
+def download(pdf_url, filename):
+    """Download one PDF unless it is already on disk."""
+    if filename.exists():
+        print(f"Already have {filename.name}, skipping")
+        return
+    print(f"Downloading {pdf_url}")
+    response = requests.get(pdf_url, stream=True, timeout=60)
+    response.raise_for_status()
+    with open(filename, "wb") as f:
+        for chunk in response.iter_content(chunk_size=8192):
+            f.write(chunk)
+    time.sleep(1)  # be polite to the server
 
-    Args:
-        url_list (list): A list of dictionaries, where each dictionary contains
-                         'url' (the URL to scrape) and 'year'.
-        download_folder (str): The folder to save the downloaded PDFs.
-    """
-    if not os.path.exists(download_folder):
-        os.makedirs(download_folder)
 
-    for item in url_list:
-        url = item['url']
-        year = item['year']
-        print(f"Scraping data from: {url}")
+def collect(products, folder):
+    """Visit each recall page, download its PDF(s), return one row per recall and PDF."""
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for _, item in products.iterrows():
+        base = {"year": item["year"], "recall_ref": item["recall_ref"],
+                "product": item["product"], "page_url": item["url"]}
+        url = item["url"]
+        if not isinstance(url, str) or not url.startswith("http"):
+            print(f"No usable page link for {item['recall_ref']} ({item['product']}): {url!r}")
+            rows.append({**base, "pdf_url": None, "pdf_filename": None})
+            continue
+        print(f"Checking {url}")
         try:
-            response = requests.get(url)
-            response.raise_for_status()  # Raise an exception for bad status codes
-
-            soup = BeautifulSoup(response.content, 'html.parser')
-            pdf_links = []
-            for link in soup.find_all('a', href=True):
-                href = link['href']
-                if href.lower().endswith('.pdf'):
-                    pdf_links.append(urljoin(url, href))  # Make sure the URL is absolute
-
-            for pdf_url in pdf_links:
-                try:
-                    filename = os.path.join(download_folder, f"{year}_{os.path.basename(pdf_url)}")
-                    if os.path.exists(filename):
-                        print(f"Already have {filename}, skipping")
-                        continue
-                    print(f"Downloading PDF: {pdf_url}")
-                    pdf_response = requests.get(pdf_url, stream=True)
-                    pdf_response.raise_for_status()
-                    with open(filename, 'wb') as pdf_file:
-                        for chunk in pdf_response.iter_content(chunk_size=8192):
-                            pdf_file.write(chunk)
-                    print(f"Saved PDF to: {filename}")
-                    time.sleep(1)  # Be polite and add a delay
-
-                except requests.exceptions.RequestException as e:
-                    print(f"Error downloading {pdf_url}: {e}")
-                except Exception as e:
-                    print(f"An unexpected error occurred while processing {pdf_url}: {e}")
-
-            time.sleep(2)  # Add a delay between processing different URLs
-
+            pdf_urls = pdf_links_on_page(url)
         except requests.exceptions.RequestException as e:
-            print(f"Error fetching URL {url}: {e}")
-        except Exception as e:
-            print(f"An unexpected error occurred while processing {url}: {e}")
+            print(f"Error fetching {url}: {e}")
+            pdf_urls = []
+        if not pdf_urls:
+            rows.append({**base, "pdf_url": None, "pdf_filename": None})
+        for pdf_url in pdf_urls:
+            filename = folder / f"{item['year']}_{os.path.basename(pdf_url)}"
+            try:
+                download(pdf_url, filename)
+                rows.append({**base, "pdf_url": pdf_url, "pdf_filename": filename.name})
+            except requests.exceptions.RequestException as e:
+                print(f"Error downloading {pdf_url}: {e}")
+                rows.append({**base, "pdf_url": pdf_url, "pdf_filename": None})
+        time.sleep(1)  # be polite to the server
+    return pd.DataFrame(rows, columns=LINK_COLUMNS)
+
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Download recall PDFs linked from product_info.csv.")
+    parser = argparse.ArgumentParser(description="Download recall PDFs and record which PDF belongs to which recall.")
     parser.add_argument("--year", type=int, default=None, help="only this year (default: all years)")
     args = parser.parse_args()
 
-    download_folder = PDFS / "recalls"
-    url_list = get_url(csv_filepath)
+    products = pd.read_csv(PRODUCT_INFO)
     if args.year:
-        url_list = [u for u in url_list if int(u['year']) == args.year]
-    if url_list:  # Only proceed if URLs were successfully retrieved
-        download_pdfs(url_list, download_folder)
-    else:
-        print("No URLs found in the CSV file. Exiting.")
+        products = products[products["year"] == args.year]
+
+    links = collect(products, PDFS / "recalls")
+
+    # Keep earlier years' links when only one year was refreshed
+    if LINKS.exists():
+        old = pd.read_csv(LINKS)
+        links = pd.concat([old[~old["year"].isin(products["year"].unique())], links])
+    links = links.sort_values(["year", "recall_ref"], kind="stable")
+    links.to_csv(LINKS, index=False, lineterminator="\n")
+    found = links["pdf_filename"].notna().sum()
+    print(f"Saved {len(links)} rows ({found} with a PDF) to {LINKS}")
