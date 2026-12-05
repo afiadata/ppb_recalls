@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 import time
+import argparse
 import csv
 from _paths import RAW
 
@@ -79,7 +80,7 @@ def save_to_csv(data, filename=RAW / "rapid_alerts.csv"):
     fieldnames = data['rapid_alerts'][0].keys()
     try:
         with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(data['rapid_alerts'])
         print(f"Data saved to {filename}")
@@ -87,10 +88,13 @@ def save_to_csv(data, filename=RAW / "rapid_alerts.csv"):
         print(f"Error saving to CSV: {e}")
 
 if __name__ == "__main__":
-    base_url_prefix = "https://web.pharmacyboardkenya.org/"
-    start_year = 2018
-    end_year = 2025
-    scraped_data = scrape_rapid_alerts(base_url_prefix, start_year, end_year)
+    parser = argparse.ArgumentParser(description="Scrape PPB rapid alerts.")
+    parser.add_argument("--start", type=int, default=2018)
+    parser.add_argument("--end", type=int, default=2026)
+    parser.add_argument("--out", default=RAW / "rapid_alerts.csv")
+    args = parser.parse_args()
 
+    base_url_prefix = "https://web.pharmacyboardkenya.org/"
+    scraped_data = scrape_rapid_alerts(base_url_prefix, args.start, args.end)
     if scraped_data:
-        save_to_csv(scraped_data)
+        save_to_csv(scraped_data, args.out)

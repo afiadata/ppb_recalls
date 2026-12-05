@@ -87,7 +87,7 @@ def process_recalls(input_path, output_path, summary_path):
         df[df["recall_category"] == "Other"][["reason"]].to_csv(PROCESSED / 'other_reasons.csv', index=False)
 
 if __name__ == "__main__":
-    input_path = RAW / 'recalls_2022_2025.csv'
+    input_path = RAW / 'recalls_2022_onwards.csv'
     output_path = PROCESSED / 'reasons_with_year.csv'
-    summary_path = PROCESSED / 'category_summary_2022_2025.csv'
+    summary_path = PROCESSED / 'category_summary.csv'
     process_recalls(input_path, output_path, summary_path)

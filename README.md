@@ -63,27 +63,31 @@ ppb_recalls/
 ```
  PPB website
      │
-     ├─ 01_scrape_recalls_2016_2021.py   → data/raw/recalls_2016_2021.csv
-     ├─ 02_scrape_recalls_2022_2025.py   → data/raw/recalls_2022_2025.csv
-     ├─ 03_scrape_rapid_alerts.py        → data/raw/rapid_alerts.csv
-     ├─ 04_scrape_recall_product_links.py→ data/raw/product_info.csv
-     │       └─ 05_download_recall_pdfs.py      → data/pdfs/recalls/
-     └─ 06_download_rapid_alert_pdfs.py  → data/pdfs/rapid_alerts/
-                                                    │
- manual review & correction ────────────────────────┘
-     │   data/raw/recalls_2022_2025.csv + recalls_2025_update.csv
-     │   → data/processed/recalls_2022_2025_corrected.csv
+     ├─ 01_scrape_recalls_2016_2021.py    → data/raw/recalls_2016_2021.csv
+     ├─ 02_scrape_recalls_2022_onwards.py → data/raw/recalls_2022_onwards.csv
+     ├─ 03_scrape_rapid_alerts.py         → data/raw/rapid_alerts.csv
+     ├─ 04_scrape_recall_product_links.py → data/raw/product_info.csv
+     │       └─ 05_download_recall_pdfs.py       → data/pdfs/recalls/
+     └─ 06_download_rapid_alert_pdfs.py   → data/pdfs/rapid_alerts/
      │
-     ├─ notebooks/01_merge_recalls.ipynb → data/processed/recalls_combined.csv  ──► Part B
-     └─ 07_categorize_reasons.py         → data/processed/reasons_with_year.csv
-                                           data/processed/category_summary_2022_2025.csv
+     ├─ notebooks/01_merge_recalls.ipynb  → data/processed/recalls_combined.csv  ──► Part B
+     └─ 07_categorize_reasons.py          → data/processed/reasons_with_year.csv
+                                            data/processed/category_summary.csv
 ```
 
-Run any script from the project root:
+Run any script from the project root. The scrapers take `--start`, `--end` and `--out`:
 
 ```bash
 uv run python scripts/07_categorize_reasons.py
+uv run python scripts/02_scrape_recalls_2022_onwards.py --start 2026 --end 2026 --out new_2026.csv
 ```
+
+### Adding a new year
+
+PPB opens a new page each year, and every scraper keeps a table of those URLs (the 2024
+page, for example, is `Product%20recalled%202024`). To add a year: find the new page on the
+PPB site, add it to the `years` table in scripts 02 and 04 (script 03 builds the alerts URL
+itself), raise `--end`, re-run 02–07, then re-run the notebooks.
 
 > **Note on scraping.** Scripts 01–06 hit the live PPB website. Its page structure and URLs
 > change over time (for example, the 2024 recalls page has its own URL), so a scraper that
@@ -104,7 +108,7 @@ The source PDFs (about 50 MB) are **not stored in this repo**. Either:
 | # | Notebook | What you'll learn |
 |---|----------|-------------------|
 | 01 | `01_merge_recalls.ipynb` | Stacking two differently-shaped sources into one table; recalls over time |
-| 02 | `02_recall_reasons.ipynb` | Turning free-text recall reasons into categories; trends 2022–2025 |
+| 02 | `02_recall_reasons.ipynb` | Turning free-text recall reasons into categories; trends from 2022 onwards |
 | 03 | `03_manufacturers.ipynb` | Which manufacturers recall most, and why |
 | 04 | `04_manufacturer_chi_square.ipynb` | Contingency tables and a chi-square test of manufacturer vs. recall reason |
 
@@ -122,11 +126,14 @@ uv run streamlit run dashboard/app.py
 | File | Rows | Notes |
 |------|-----:|-------|
 | `raw/recalls_2016_2021.csv` | 78 | No official `recall_ref` before 2022 |
-| `raw/recalls_2022_2025.csv` | 74 | Scraped through April 2025 |
-| `raw/recalls_2025_update.csv` | 44 | Full 2025 re-scrape |
-| `raw/rapid_alerts.csv` | 61 | 2018–2025, PPB and WHO alerts |
-| `raw/product_info.csv` | 78 | Links to individual recall pages / PDFs |
-| `processed/recalls_combined.csv` | 183 | **Final recalls table, 2016–2025** (= Part B) |
+| `raw/recalls_2022_onwards.csv` | 121 | 2022 to July 2026 |
+| `raw/rapid_alerts.csv` | 67 | 2018 to August 2026, PPB and WHO alerts |
+| `raw/product_info.csv` | 121 | Links to individual recall pages / PDFs |
+| `processed/recalls_combined.csv` | 199 | **Final recalls table, 2016–2026** |
+| `processed/reasons_with_year.csv` | 121 | Recalls from 2022 with a reason category |
+
+Last scraped: 5 December 2026. Part B currently publishes the 183 records up to 2025;
+the 16 records from 2026 are new here.
 
 Column definitions are in Part B's
 [`data_dictionary.md`](https://github.com/afiadata/ppb-kenya-recalls/blob/main/data_dictionary.md).
@@ -135,9 +142,8 @@ Column definitions are in Part B's
 
 ## Ideas for students
 
-- Re-run the 2022–2025 scraper and diff the result against `data/raw/`. What changed on the PPB site?
-- Run `07_categorize_reasons.py` on `recalls_2022_2025_corrected.csv` instead, which covers all of 2025. Do the category trends hold?
-- Find the recalls that end up in the `Other` category (`processed/other_reasons.csv`) and extend the keyword rules.
+- Re-run the scrapers and diff the result against `data/raw/`. What changed on the PPB site?
+- 34 of the 121 recalls from 2022 onwards fall into `Other`. Newer notices say "failed to comply" rather than "failure to comply", or describe a colour without the word "change". Extend the keyword rules in script 07 and see how the trends move.
 - Local vs. international manufacturers: is there a difference in recall reasons?
 - Use the full-text corpus in Part B to extract fields the website tables don't have, such as recall class and dosage form.
 

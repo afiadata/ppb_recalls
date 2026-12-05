@@ -60,6 +60,37 @@ year,date,product_name,manufacturer,recall_category,clean_reasons
 2024,2024-02-08,Chlorpromazine Tablets,"Laboratory & Allied Ltd, Kenya",cracking / lamination,cappinglamination of the tablets
 2024,2024-01-22,Blink Paracetamol,"Shijiazhuang No.4 Pharmaceutical Ltd, China",leakage,change in color to pale yellow along with the presence of a white crystalline deposit at the vial neck or seal suggesting a potential issue with integrity or leakage
 2024,2024-01-20,Diarim Aqueous cream B.P,"Diarim Enterprises Limited, Kenya",microbial contamination,presence of molds
+2025,2025-12-29,Medopress,"Cosmos Limited, Kenya,",Other,presence of grey spots on the tablet surface
+2025,2025-12-01,Paratal,"Laboratory and Allied Ltd, Kenya",Other,brown visible contaminants were observed
+2025,2025-12-23,Leocef,"Laboratory and Allied Ltd, Kenya",Other,brown visible contaminants were observed
+2025,2025-12-23,Izzithree,"Biopharma ltd, Kenya",Other,product did not meet the required specifications for the ph and assay test
+2025,2025-12-23,Chlorpromazine 100,"Laboratory and Allied Ltd, Kenya",cracking / lamination,the tablets were observed to be capping
+2025,2025-12-23,Zolas Suspension,"Dinlas Pharma (Africa) Ltd, Kenya",Other,product did not comply with the required specifications with reference to the deliverable volume test
+2025,2025-12-23,Cefuken DS,"Relax Biotech Pvt. Ltd., India",Other,product did not meet specifications for the assay test
+2025,2025-12-23,Ciprolab 500,"Laboratory & Allied Ltd, Kenya",Other,brown spots observed on the tablets
+2025,2025-12-23,Zimycin,"Saga Laboratories, India",Other,product did not meet the specification for assay test
+2025,2025-12-02,Papazyme Tablets,"Gepach International, India",Other,bulging observed in the strip packs
+2025,2025-11-14,Cardoz 12.5,"Ipca Laboratories Limited, India",Other,assay results of 947 against the specification limit of 950 to 1050 at 24month time point at storage condition 30c75 rh
+2025,2025-11-07,Ibuflam Plus Suspension,"Biodeal Laboratories Ltd, Kenya",out of specification,failure to comply with the specifications for ph and assay test for paracetamol
+2025,2025-10-28,Magnesium Sulfate,"Laboratory & Allied Ltd, Kenya",packaging defect,mislabeling dosage strength on the ampoule indicated as 05mgml instead of 05gml
+2025,2025-09-30,Alimox Dry Syrup,"Sphinx Pharmaceuticals Ltd, Kenya",particulate contamination,light yellow to brown powder observed with brown particles adhering to the base of the bottle
+2025,2025-09-30,Cloxam Dry Syrup,"Sphinx Pharmaceuticals Ltd, Kenya",particulate contamination,brown particles were observed dispersed throughout the powder and at the base of the bottle
+2025,2025-08-22,Parabuzz,Globela Pharma Pvt. Ltd,color change,tablets colour change to brown
+2025,2025-08-20,Steramine,Biopharma Ltd,out of specification,failure to comply with identification by hplc test for betamethasone and assay for both betamethasone and dexchlorpheniramine maleate
+2025,2025-08-20,Paradol,Dinlas Pharma,particulate contamination,particulate matter in solution
+2025,2025-08-20,Izzithree,Biopharma Ltd,Other,an offwhite to light yellow viscous mobile homogenous suspension was observed against the specification of an orange viscous mobile homogenous suspension
+2025,2025-07-17,Zolas Suspension,"Dinlas Pharma (Africa) Ltd, Kenya",out of specification,failure to comply with deliverable volume test
+2025,2025-07-17,Zeondern Injection,"Systochem Laboratories Limited, India",out of specification,failure to comply with the specifications of physical appearance
+2025,2025-07-17,Cardipril 5 Tablets,"Zain Pharma Ltd, Kenya",out of specification,failure to comply with the specifications for hardness test
+2025,2025-07-15,Phenytoin Tablets,"Biodeal Laboratories Ltd, Kenya",color change,color change of the tablets
+2025,2025-07-09,Para-Denk 250 Suppos and Para-Denk 125 Suppos,"RubiePharm Arzneimittel GmbH, Germany",leakage,packaging damages leakages of blisters
+2025,2025-06-10,Mara Moja Tablets,"Beta Healthcare International Ltd, Kenya",out of specification,failure to comply with the specifications for the assay test
+2025,2025-06-03,Ibuflam Plus Suspension,"Biodeal Laboratories Ltd, Kenya",out of specification,failure to comply with the specifications for ph and assay tests
+2025,2025-05-15,Topfoliferum Tablets,"Liaoning Huarui Union Pharmaceutical Co., Ltd, China",out of specification,failure to comply with the specifications for the assay test
+2025,2025-04-24,S-prazo Capsules,"Medico Remedies Limited, India",Other,product mixup involving sprazo batch no spz404 wherein it was detected and confirmed that a strip of levofloxacin 500mg tablet was found in a pack of esomeprazole 40mg capsules
+2025,2025-04-24,Lumidol Injection,KamlaAmrut Pharmaceutical LLP India,color change,color change of the product to black
+2025,2025-04-24,Paragen Injection,KamlaAmrut Pharmaceutical LLP India,color change,color change of the product to black
+2025,2025-04-24,Blink Injection,KamlaAmrut Pharmaceutical LLP India,color change,color change of the product to black
 2025,2025-04-03,Dawaflox DPS,"Dawa Ltd, Kenya",out of specification,failure to comply with assay identified during longterm stability studies
 2025,2025-04-03,Stopacid Suspension,"Dawa Ltd, Kenya",out of specification,failure to comply with the release assay limits of aluminium hydroxide 95105
 2025,2025-04-03,Medopress Tablets,"Cosmos Ltd, Kenya",color change,color change of the tablets
@@ -73,3 +104,19 @@ year,date,product_name,manufacturer,recall_category,clean_reasons
 2025,2025-01-16,TBcide,Kenya Medical Research Institute (KEMRI),particulate contamination,lack of the characteristic color and smell and formation of brown crystals on the product packaging
 2025,2025-01-06,Flurasted 500 Injection,"Halsted Pharma Private Limited, India",particulate contamination,detection of particles in the product
 2025,2025-01-03,Bisotrol Tablets,"Ipca Laboratories Limited, India",out of specification,out of specification oos results observed in the related substances test of bisotrol  5 tablet at 12m on 30c75 stability conditions
+2026,2026-07-28,Panto-Denk,Denk Pharma GmbH & Co. KG,Other,identification of a quality defect during ongoing stability studies
+2026,2026-07-20,Flazart syrup,West-coast pharmaceuticals Ltd India,Other,change in the physical stability characterized by loss of flowability resulting in the suspension not exhibiting the expected physical characteristics for normal administration
+2026,2026-07-20,Hepacel 25000,"Sanjar Pharma LLP, India",Other,clot formation during use of a dialysis machine
+2026,2026-05-11,Metamida Injection,"Tianjin Kingyork Group, Hubei Tianyao Pharmaceutical Co. Ltd",packaging defect,faded labels on the ampoules
+2026,2026-05-11,Formalin Solution,Impact Chemicals Ltd,particulate contamination,white precipitate at the bottom of the container
+2026,2026-05-11,Tunaclav 228 DT,Medicef Pharma,out of specification,failure to comply with the visual inspection test
+2026,2026-05-07,Claxy 1.2g Injection,Scott Edil Advance Research Laboratories and Education Ltd,Other,pale yellow to dark yellow color observed upon reconstitution
+2026,2026-05-07,Omnipaque 350mg,"GE HealthCare, Ireland",particulate contamination,presence of dark particles
+2026,2026-05-06,Bupimax Heavy Injection,"Nixi Laboratories Pvt, Ltd",Other,failed to comply with the specifications of the ph test whereby the ph was 37 against the specification of between 40 and 65
+2026,2026-04-30,Cloxam Dry Syrup,"Sphinx Pharmaceuticals Limited, Kenya",particulate contamination,orange particles observed within the powder
+2026,2026-03-31,GEMKIT,"Healthcare Formulations Pvt Ltd, India",Other,discrepancy relating to the dosing frequency of gemifloxacin in the product information leaflet
+2026,2026-03-31,Cachnerve Capsules,"Indchemie Health Specialist Pvt Ltd, India",Other,deformed capsules
+2026,2026-03-31,Citrosoda Regular,"Adcock Ingram Healthcare Ltd-Clayville, South Africa",microbial contamination,identification of potential foreign material contamination during the factory inspection
+2026,2026-03-31,Utilyf Satchet,"Makin Laboratories Pvt Ltd, India",Other,formation of lumps within the sachets
+2026,2026-03-31,Claxy 1.2g Injection,Scott Edil Advance Research Laboratories and Education Ltd,Other,pale yellow to dark yellow color observed upon reconstitution
+2026,2026-03-31,Budecort 100 Inhaler,"Cipla limited, India",Other,the actuator used for the is not compatible with the bespak valve

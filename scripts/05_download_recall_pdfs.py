@@ -1,5 +1,6 @@
 import requests
 from bs4 import BeautifulSoup
+import argparse
 import time
 import os
 import pandas as pd
@@ -66,11 +67,13 @@ def download_pdfs(url_list, download_folder):
 
             for pdf_url in pdf_links:
                 try:
+                    filename = os.path.join(download_folder, f"{year}_{os.path.basename(pdf_url)}")
+                    if os.path.exists(filename):
+                        print(f"Already have {filename}, skipping")
+                        continue
                     print(f"Downloading PDF: {pdf_url}")
                     pdf_response = requests.get(pdf_url, stream=True)
                     pdf_response.raise_for_status()
-
-                    filename = os.path.join(download_folder, f"{year}_{os.path.basename(pdf_url)}")
                     with open(filename, 'wb') as pdf_file:
                         for chunk in pdf_response.iter_content(chunk_size=8192):
                             pdf_file.write(chunk)
@@ -90,8 +93,14 @@ def download_pdfs(url_list, download_folder):
             print(f"An unexpected error occurred while processing {url}: {e}")
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Download recall PDFs linked from product_info.csv.")
+    parser.add_argument("--year", type=int, default=None, help="only this year (default: all years)")
+    args = parser.parse_args()
+
     download_folder = PDFS / "recalls"
     url_list = get_url(csv_filepath)
+    if args.year:
+        url_list = [u for u in url_list if int(u['year']) == args.year]
     if url_list:  # Only proceed if URLs were successfully retrieved
         download_pdfs(url_list, download_folder)
     else:

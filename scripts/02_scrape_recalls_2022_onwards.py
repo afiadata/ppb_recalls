@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 import time
+import argparse
 import csv
 from _paths import RAW
 
@@ -21,7 +22,8 @@ def scrape_recalled(start_year, end_year):
     years = {2022: "https://web.pharmacyboardkenya.org/products-recalled-in-2022/",
              2023: "https://web.pharmacyboardkenya.org/product-recall-2023/",
              2024: "https://web.pharmacyboardkenya.org/Product%20recalled%202024/",
-             2025: "https://web.pharmacyboardkenya.org/products-recalled-2025/"}
+             2025: "https://web.pharmacyboardkenya.org/products-recalled-2025/",
+             2026: "https://web.pharmacyboardkenya.org/products-recalled-2026/"}
     for year in range(start_year, end_year + 1):
         url = years.get(year)
         if not url:
@@ -72,7 +74,7 @@ def scrape_recalled(start_year, end_year):
 
     return {'recalls': recalls_data}
 
-def save_to_csv(data, filename=RAW / "recalls_2022_2025.csv"):
+def save_to_csv(data, filename=RAW / "recalls_2022_onwards.csv"):
     """
     Saves the scraped data to a CSV file.
     
@@ -87,7 +89,7 @@ def save_to_csv(data, filename=RAW / "recalls_2022_2025.csv"):
     fieldnames = data['recalls'][0].keys()
     try:
         with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(data['recalls'])
         print(f"Data saved to {filename}")
@@ -95,9 +97,12 @@ def save_to_csv(data, filename=RAW / "recalls_2022_2025.csv"):
         print(f"Error saving to CSV: {e}")
 
 if __name__ == "__main__":
-    start_year = 2022
-    end_year = 2025
-    scraped_data = scrape_recalled(start_year, end_year)
+    parser = argparse.ArgumentParser(description="Scrape PPB recall tables (2022 onwards).")
+    parser.add_argument("--start", type=int, default=2022)
+    parser.add_argument("--end", type=int, default=2026)
+    parser.add_argument("--out", default=RAW / "recalls_2022_onwards.csv")
+    args = parser.parse_args()
 
+    scraped_data = scrape_recalled(args.start, args.end)
     if scraped_data:
-        save_to_csv(scraped_data)
+        save_to_csv(scraped_data, args.out)

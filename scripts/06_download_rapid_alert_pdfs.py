@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 import os
+import argparse
 import time
 from _paths import PDFS
 
@@ -67,6 +68,9 @@ def download_pdfs(pdf_info_list, download_folder=PDFS / "rapid_alerts"):
             # Create a safe filename from the title
             safe_filename = ''.join(c for c in info['title'] if c.isalnum() or c in (' ', '-', '_')).strip()
             filename = os.path.join(download_folder, f"{safe_filename}.pdf")
+            if os.path.exists(filename):
+                print(f"Already have {filename}, skipping")
+                continue
 
             # Download and save the PDF
             print(f"Downloading {info['url']} as {filename}")
@@ -78,6 +82,7 @@ def download_pdfs(pdf_info_list, download_folder=PDFS / "rapid_alerts"):
                     if chunk:
                         f.write(chunk)
             print(f"Downloaded: {filename}")
+            time.sleep(1)  # be polite to the server
 
         except requests.exceptions.RequestException as e:
             print(f"Error downloading {info['url']}: {e}")
@@ -85,9 +90,12 @@ def download_pdfs(pdf_info_list, download_folder=PDFS / "rapid_alerts"):
             print(f"Error saving file {filename}: {e}")
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Download rapid alert PDFs.")
+    parser.add_argument("--start", type=int, default=2018)
+    parser.add_argument("--end", type=int, default=2026)
+    args = parser.parse_args()
+
     base_url_prefix = "https://web.pharmacyboardkenya.org/"
-    start_year = 2018
-    end_year = 2025
-    pdf_links = extract_pdf_links_and_titles(base_url_prefix, start_year, end_year)
+    pdf_links = extract_pdf_links_and_titles(base_url_prefix, args.start, args.end)
     download_pdfs(pdf_links)
     print("Finished downloading PDFs.")

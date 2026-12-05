@@ -75,7 +75,7 @@ def save_to_csv(data, filename=RAW / "recalls_2016_2021.csv"):
     fieldnames = data['recalls'][0].keys()
     try:
         with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(data['recalls'])
         print(f"Data saved to {filename}")

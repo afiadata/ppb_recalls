@@ -1,5 +1,6 @@
 import requests
 from bs4 import BeautifulSoup
+import argparse
 import csv
 import time
 from _paths import RAW
@@ -21,7 +22,8 @@ def extract_product_info(start_year, end_year):
     years = {2022: "https://web.pharmacyboardkenya.org/products-recalled-in-2022/",
              2023: "https://web.pharmacyboardkenya.org/product-recall-2023/",
              2024: "https://web.pharmacyboardkenya.org/Product%20recalled%202024/",
-             2025: "https://web.pharmacyboardkenya.org/products-recalled-2025/"
+             2025: "https://web.pharmacyboardkenya.org/products-recalled-2025/",
+             2026: "https://web.pharmacyboardkenya.org/products-recalled-2026/"
              }
 
     for year in range(start_year, end_year + 1):
@@ -77,7 +79,7 @@ def save_to_csv(data, filename=RAW / "product_info.csv"):
     fieldnames = data['product_info'][0].keys()
     try:
         with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(data['product_info'])
         print(f"Data saved to {filename}")
@@ -86,7 +88,11 @@ def save_to_csv(data, filename=RAW / "product_info.csv"):
 
 
 if __name__ == "__main__":
-    start_year = 2022
-    end_year = 2025
-    product_info = extract_product_info(start_year, end_year)
-    save_to_csv(product_info)
+    parser = argparse.ArgumentParser(description="Collect links to each recall's product page.")
+    parser.add_argument("--start", type=int, default=2022)
+    parser.add_argument("--end", type=int, default=2026)
+    parser.add_argument("--out", default=RAW / "product_info.csv")
+    args = parser.parse_args()
+
+    product_info = extract_product_info(args.start, args.end)
+    save_to_csv(product_info, args.out)
