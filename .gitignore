@@ -1,19 +1,27 @@
-# Python-generated files
+# Python
 __pycache__/
-*.pyc 
 *.py[oc]
 build/
 dist/
-wheels/
 *.egg-info
 
 # Virtual environments
 .venv/
-.venv
-.env
-**/.env 
+venv/
 env/
-venv/   
-.envrc 
 
+# Secrets
+.env
+**/.env
+.envrc
 
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Downloaded PDFs (re-create with scripts 05 and 06, or get them from Part B)
+data/pdfs/
